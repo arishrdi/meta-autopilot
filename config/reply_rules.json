@@ -1,0 +1,18 @@
+{
+  "_catatan": "Aturan dicek berurutan. Jika komentar mengandung salah satu keyword, balasan template dipakai (tanpa AI). {name} = nama/username komentator.",
+  "rules": [
+    {
+      "keywords": ["harga", "berapa", "price", "hrg", "brp"],
+      "reply": "Halo Kak {name}! Info harga lengkap sudah kami kirim lewat DM ya, atau langsung chat WhatsApp kami di 08xx-xxxx-xxxx 🙏"
+    },
+    {
+      "keywords": ["alamat", "lokasi", "dimana", "di mana"],
+      "reply": "Halo Kak {name}, lokasi kami di [alamat]. Buka Senin–Sabtu 08.00–17.00 ya 😊"
+    },
+    {
+      "keywords": ["cod"],
+      "reply": "Bisa COD Kak {name} untuk area tertentu. Chat WA kami di 08xx-xxxx-xxxx untuk cek areanya ya 🙏"
+    }
+  ],
+  "ignore_keywords": ["slot", "judi", "pinjol", "follow back", "cek bio"]
+}

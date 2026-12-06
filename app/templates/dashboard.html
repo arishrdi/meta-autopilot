@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta Autopilot</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c1e21; --muted:#65676b; --line:#e4e6eb; --accent:#1877f2; --warn:#b54708; --ok:#067647; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  .pill { font-size:12px; padding:2px 10px; border-radius:999px; background:#eef2f7; color:var(--muted); }
+  .pill.on { background:#e7f6ec; color:var(--ok); } .pill.warn { background:#fff4e5; color:var(--warn); }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  textarea,input[type=text],input[type=url],input[type=datetime-local] { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  textarea { min-height:110px; resize:vertical; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  .st { font-size:12px; font-weight:600; }
+  .st.replied,.st.published { color:var(--ok); } .st.failed { color:var(--bad); } .st.escalated,.st.partial { color:var(--warn); } .st.dry_run,.st.skipped,.st.cancelled,.st.scheduled { color:var(--muted); }
+  .msg { background:#e7f0fd; border:1px solid #c6dafc; padding:10px 14px; border-radius:8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .esc { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:10px; }
+  .counter { font-size:12px; color:var(--muted); text-align:right; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meta Autopilot</h1>
+  {% for p in all_platforms %}
+    <span class="pill {{ 'on' if p in platforms else '' }}">{{ p }} {{ '✓' if p in platforms else '– belum diatur' }}</span>
+  {% endfor %}
+  {% if settings.dry_run %}<span class="pill warn">DRY RUN – tidak ada yang benar-benar dikirim</span>{% endif %}
+  <span class="pill {{ 'on' if settings.auto_reply_enabled else '' }}">auto-reply {{ 'aktif' if settings.auto_reply_enabled else 'mati' }}</span>
+</header>
+<main>
+  {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+
+  {% if escalated %}
+  <section>
+    <h2>Perlu ditangani manual ({{ escalated|length }})</h2>
+    {% for c in escalated %}
+      <div class="esc">
+        <div><b>{{ c.author }}</b> <span class="muted">· {{ c.platform }} · {{ c.created_at|local }}</span></div>
+        <div>{{ c.text }}</div>
+        <div class="muted">Alasan: {{ c.note }}</div>
+        <form method="post" action="/comments/{{ c.id }}/send">
+          <label>Balasan</label>
+          <textarea name="reply" required style="min-height:60px">{{ c.reply or '' }}</textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary">Kirim balasan</button>
+            <button formaction="/comments/{{ c.id }}/dismiss" formnovalidate>Abaikan</button>
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Buat / jadwalkan postingan</h2>
+    <form method="post" action="/posts" id="postForm">
+      <label>Platform</label>
+      <div class="row">
+        {% for p in all_platforms %}
+          <label style="margin:0;color:var(--ink)"><input type="checkbox" name="platforms" value="{{ p }}" {{ 'checked' if p in platforms else 'disabled' }}> {{ p }}</label>
+        {% endfor %}
+      </div>
+      <label>Brief untuk AI (opsional) – mis. "promo bolu pandan, gratis ongkir Jabodetabek minggu ini"</label>
+      <div class="row">
+        <input type="text" id="brief" style="flex:1">
+        <button type="button" id="genBtn">Buatkan caption dengan AI</button>
+      </div>
+      <label>Caption</label>
+      <textarea name="text" id="text" required></textarea>
+      <div class="counter"><span id="count">0</span> karakter (Threads maks. 500)</div>
+      <label>URL gambar publik (wajib untuk Instagram, opsional untuk Facebook/Threads)</label>
+      <input type="url" name="image_url" placeholder="https://...jpg">
+      <label>Waktu posting ({{ settings.timezone }}) – kosongkan untuk posting sekarang</label>
+      <input type="datetime-local" name="scheduled_at" min="{{ now_local }}">
+      <div style="margin-top:14px"><button class="primary">Simpan & jadwalkan</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Postingan</h2>
+    <table>
+      <tr><th>#</th><th>Jadwal</th><th>Caption</th><th>Platform</th><th>Status</th><th></th></tr>
+      {% for p in posts %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.scheduled_at|local }}</td>
+        <td>{{ p.text[:120] }}{% if p.text|length > 120 %}…{% endif %}</td>
+        <td>{{ (p.platforms|fromjson)|join(', ') }}</td>
+        <td><span class="st {{ p.status }}">{{ p.status }}</span>
+          {% for plat, r in (p.results|fromjson).items() %}{% if not r.ok %}<div class="muted">{{ plat }}: {{ r.error }}</div>{% endif %}{% endfor %}
+        </td>
+        <td>{% if p.status == 'scheduled' %}<form method="post" action="/posts/{{ p.id }}/cancel"><button>Batal</button></form>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="muted">Belum ada postingan.</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section>
+    <div class="row" style="justify-content:space-between">
+      <h2>Log komentar</h2>
+      <form method="post" action="/poll-now"><button>Cek komentar sekarang</button></form>
+    </div>
+    <table>
+      <tr><th>Waktu</th><th>Platform</th><th>Dari</th><th>Komentar</th><th>Balasan</th><th>Status</th></tr>
+      {% for c in comments %}
+      <tr>
+        <td>{{ c.created_at|local }}</td>
+        <td>{{ c.platform }}</td>
+        <td>{{ c.author }}</td>
+        <td>{{ c.text }}</td>
+        <td>{{ c.reply or '' }}{% if c.source %} <span class="muted">({{ c.source }})</span>{% endif %}</td>
+        <td><span class="st {{ c.status }}">{{ c.status }}</span>{% if c.note %}<div class="muted">{{ c.note }}</div>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="muted">Belum ada komentar diproses.</td></tr>{% endfor %}
+    </table>
+  </section>
+</main>
+<script>
+  const text = document.getElementById('text'), count = document.getElementById('count');
+  text.addEventListener('input', () => count.textContent = text.value.length);
+  document.getElementById('genBtn').addEventListener('click', async (e) => {
+    const brief = document.getElementById('brief').value.trim();
+    if (!brief) { alert('Isi brief dulu'); return; }
+    const btn = e.target; btn.disabled = true; btn.textContent = 'Membuat...';
+    const fd = new FormData();
+    fd.append('brief', brief);
+    document.querySelectorAll('input[name=platforms]:checked').forEach(c => fd.append('platforms', c.value));
+    try {
+      const r = await fetch('/caption', { method: 'POST', body: fd });
+      const t = await r.text();
+      if (!r.ok) throw new Error(t);
+      text.value = t; count.textContent = t.length;
+    } catch (err) { alert(err.message); }
+    btn.disabled = false; btn.textContent = 'Buatkan caption dengan AI';
+  });
+</script>
+</body>
+</html>
