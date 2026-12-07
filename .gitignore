@@ -1,4 +1,4 @@
 .env
-data/*.db
+data/
 __pycache__/
 .pytest_cache/

@@ -206,3 +206,23 @@ def test_dashboard_auth_and_create_post(fresh):
         post = db.list_posts()[0]
         assert post["scheduled_at"] == "2099-01-01T02:00:00+00:00"  # 09:00 WIB = 02:00 UTC
         assert "Halo" in tc.get("/", auth=auth).text
+
+
+def test_config_dir_prefers_server_copy(tmp_path, monkeypatch):
+    from app import config
+    monkeypatch.delenv("CONFIG_DIR", raising=False)
+    monkeypatch.setattr(config, "BASE_DIR", tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "business_profile.md").write_text("contoh")
+    assert config.settings.business_profile() == "contoh"
+    (tmp_path / "data" / "config").mkdir(parents=True)
+    (tmp_path / "data" / "config" / "business_profile.md").write_text("milik server")
+    assert config.settings.business_profile() == "milik server"
+
+
+def test_interrupted_publish_marked_failed_not_reposted():
+    pid = db.add_post("x", None, ["facebook"], db.now_utc())
+    db.claim_due_posts()  # status -> publishing, lalu "aplikasi mati"
+    db.init_db()          # aplikasi menyala lagi
+    row = [p for p in db.list_posts() if p["id"] == pid][0]
+    assert row["status"] == "failed" and "cek manual" in row["results"]

@@ -1,0 +1,40 @@
+services:
+  app:
+    build: .
+    image: meta-autopilot:latest
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data          # database + profil bisnis (tidak ikut git)
+    ports:
+      - "127.0.0.1:8000:8000"     # hanya bisa diakses dari VPS sendiri / lewat Caddy
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # HTTPS otomatis (Let's Encrypt) untuk domain Anda. Aktif jika DOMAIN diisi di .env
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["https"]
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

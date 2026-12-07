@@ -24,6 +24,9 @@ cp .env.example .env    # lalu isi .env
 ```
 
 ## 2. Isi data bisnis
+> Di server, simpan kedua file ini di `data/config/` (tidak ikut git, tidak tertimpa saat update).
+> Jika `data/config/` tidak ada, aplikasi memakai contoh di `config/`.
+
 - `config/business_profile.md`: produk, harga, jam buka, kontak, kebijakan, dan gaya bahasa. **AI hanya menjawab dari sini.**
 - `config/reply_rules.json`: template balasan per kata kunci. `{name}` diganti dengan nama komentator.
 
@@ -72,10 +75,7 @@ Buka `http://localhost:8000` dan login dengan `ADMIN_USER`/`ADMIN_PASSWORD`.
 **Mulailah dengan `DRY_RUN=true`.** Pada mode ini semua balasan dan postingan hanya dicatat di dashboard.
 Jika hasil balasan AI sudah sesuai, ubah ke `DRY_RUN=false` lalu restart.
 
-Dengan Docker:
-```bash
-docker build -t meta-autopilot . && docker run -d --env-file .env -v $(pwd)/data:/app/data -p 8000:8000 meta-autopilot
-```
+**Deploy ke VPS + update otomatis setiap `git push`:** lihat **[DEPLOY.md](DEPLOY.md)**.
 
 ## 6. (Opsional) Webhook real-time
 Butuh domain HTTPS publik (VPS + Nginx/Caddy, atau Cloudflare Tunnel).

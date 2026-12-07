@@ -56,8 +56,24 @@ class Settings:
     ignore_older_than_hours: int = field(default_factory=lambda: _int("IGNORE_COMMENTS_OLDER_THAN_HOURS", 48))
 
     db_path: Path = field(default_factory=lambda: Path(os.getenv("DB_PATH", str(BASE_DIR / "data" / "autopilot.db"))))
-    profile_path: Path = BASE_DIR / "config" / "business_profile.md"
-    rules_path: Path = BASE_DIR / "config" / "reply_rules.json"
+    @property
+    def config_dir(self) -> Path:
+        """Folder profil bisnis & aturan balasan.
+
+        Urutan: CONFIG_DIR (jika diisi) -> data/config (di server, tidak ikut git) -> config/ (contoh di repo).
+        """
+        if os.getenv("CONFIG_DIR"):
+            return Path(os.environ["CONFIG_DIR"])
+        local = BASE_DIR / "data" / "config"
+        return local if local.is_dir() else BASE_DIR / "config"
+
+    @property
+    def profile_path(self) -> Path:
+        return self.config_dir / "business_profile.md"
+
+    @property
+    def rules_path(self) -> Path:
+        return self.config_dir / "reply_rules.json"
 
     def enabled_platforms(self) -> list[str]:
         out = []

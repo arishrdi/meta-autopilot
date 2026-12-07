@@ -68,6 +68,12 @@ def connect():
 def init_db() -> None:
     with connect() as c:
         c.executescript(SCHEMA)
+        # Post yang tertinggal di status 'publishing' berarti aplikasi berhenti saat sedang memposting
+        # (mis. restart karena deploy). Jangan diposting ulang otomatis agar tidak dobel; minta dicek manual.
+        c.execute(
+            "UPDATE posts SET status='failed', results=? WHERE status='publishing'",
+            (json.dumps({"_": {"ok": False, "error": "aplikasi restart saat memposting - cek manual apakah sudah terbit"}}),),
+        )
 
 
 # ---------- kv ----------
