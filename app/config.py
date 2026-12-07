@@ -44,7 +44,10 @@ class Settings:
     threads_token: str = field(default_factory=lambda: os.getenv("THREADS_ACCESS_TOKEN", ""))
 
     timezone: str = field(default_factory=lambda: os.getenv("TIMEZONE", "Asia/Jakarta"))
+    ai_provider: str = field(default_factory=lambda: os.getenv("AI_PROVIDER", "claude").strip().lower())
+    ai_fallback_provider: str = field(default_factory=lambda: os.getenv("AI_FALLBACK_PROVIDER", "").strip().lower())
     claude_model: str = field(default_factory=lambda: os.getenv("CLAUDE_MODEL", "claude-opus-5-5"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash"))
 
     auto_reply_enabled: bool = field(default_factory=lambda: _bool("AUTO_REPLY_ENABLED", True))
     poll_interval_minutes: int = field(default_factory=lambda: _int("POLL_INTERVAL_MINUTES", 5))

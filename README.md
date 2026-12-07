@@ -2,11 +2,11 @@
 
 Fitur:
 - **Jadwalkan postingan** ke Facebook Page, Instagram Business dan Threads sekaligus dari satu dashboard.
-- **Caption otomatis dengan AI (Claude)**: cukup tulis brief, misalnya "promo bolu pandan minggu ini".
+- **Caption otomatis dengan AI (Claude atau Gemini)**: cukup tulis brief, misalnya "promo bolu pandan minggu ini".
 - **Auto-reply komentar**:
   1. Komentar spam (kata di `ignore_keywords`) diabaikan.
   2. Komentar yang mengandung kata kunci (harga, alamat, COD, ...) dibalas dengan **template** Anda.
-  3. Sisanya dinilai oleh **AI** berdasarkan `config/business_profile.md`. AI bisa membalas, melewati (spam/emoji saja), atau
+  3. Sisanya dinilai oleh **AI (Claude atau Gemini)** berdasarkan `config/business_profile.md`. AI bisa membalas, melewati (spam/emoji saja), atau
      **mengeskalasi** ke Anda (komplain, refund, atau pertanyaan yang jawabannya tidak ada di profil).
      Komentar yang dieskalasi muncul di dashboard untuk dibalas manual.
 - Pengaman: mode **DRY_RUN**, batas balasan per jam, tidak membalas komentar sendiri, setiap komentar hanya diproses sekali,
@@ -46,10 +46,20 @@ cp .env.example .env    # lalu isi .env
 4. Selama aplikasi masih dalam **Development mode**, sistem ini sudah bisa dipakai untuk Page/akun milik Anda sendiri
    (Anda sebagai admin aplikasi). App Review hanya diperlukan jika dipakai untuk akun orang lain.
 
-## 4. API key Claude
-Buat API key di **platform.claude.com** (Console) lalu isi `ANTHROPIC_API_KEY` di `.env`.
-Model default: `claude-opus-5-5` (ubah lewat `CLAUDE_MODEL`). Biaya dihitung per pemakaian. Balasan dari
-template kata kunci tidak memakai AI sama sekali.
+## 4. Pilih AI: Claude, Gemini, atau keduanya
+
+| Pengaturan `.env` | Arti |
+|---|---|
+| `AI_PROVIDER=claude` | AI utama Claude. Isi `ANTHROPIC_API_KEY` (buat di **platform.claude.com**). Model: `CLAUDE_MODEL`, default `claude-opus-5-5`. |
+| `AI_PROVIDER=gemini` | AI utama Gemini. Isi `GEMINI_API_KEY` (buat di **aistudio.google.com** → *Get API key*). Model: `GEMINI_MODEL`, default `gemini-3.8-flash`. |
+| `AI_FALLBACK_PROVIDER=gemini` / `claude` | **Cadangan otomatis**: jika AI utama error (API key salah, kuota habis, server down), AI cadangan langsung dipakai. Kosongkan jika tidak perlu. |
+
+- Cukup isi API key untuk provider yang Anda pakai. Untuk memakai cadangan, isi API key keduanya.
+- Jika AI memblokir komentar karena alasan keamanan konten, komentar itu **tidak** dilempar ke AI lain, tetapi masuk daftar "Perlu ditangani manual".
+- Log komentar di dashboard mencatat AI mana yang menjawab (`ai:claude` atau `ai:gemini`).
+- Biaya dihitung per pemakaian oleh masing-masing provider. Gemini punya kuota gratis dengan batas harian.
+  Balasan dari template kata kunci tidak memakai AI sama sekali.
+- Nama model bisa berubah seiring rilis baru; cukup ganti `CLAUDE_MODEL` / `GEMINI_MODEL` di `.env`.
 
 ## 5. Jalankan
 
@@ -82,9 +92,9 @@ Butuh domain HTTPS publik (VPS + Nginx/Caddy, atau Cloudflare Tunnel).
 ## Struktur
 ```
 app/meta.py       klien Graph API (Facebook, Instagram, Threads)
-app/ai.py         Claude: keputusan balasan + pembuat caption
+app/ai.py         AI (Claude/Gemini + cadangan): keputusan balasan + pembuat caption
 app/replier.py    alur auto-reply (spam → aturan → AI → batas → kirim)
 app/scheduler.py  publish terjadwal, polling komentar, refresh token Threads
 app/main.py       dashboard + webhook
-tests/            tes otomatis (API Meta & AI di-mock): python -m pytest
+tests/            tes otomatis (API Meta, Claude & Gemini di-mock): python -m pytest
 ```

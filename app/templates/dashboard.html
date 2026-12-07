@@ -41,6 +41,7 @@
   {% endfor %}
   {% if settings.dry_run %}<span class="pill warn">DRY RUN – tidak ada yang benar-benar dikirim</span>{% endif %}
   <span class="pill {{ 'on' if settings.auto_reply_enabled else '' }}">auto-reply {{ 'aktif' if settings.auto_reply_enabled else 'mati' }}</span>
+  <span class="pill">AI: {{ settings.ai_provider }}{% if settings.ai_fallback_provider and settings.ai_fallback_provider != settings.ai_provider %} → cadangan {{ settings.ai_fallback_provider }}{% endif %}</span>
 </header>
 <main>
   {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}

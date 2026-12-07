@@ -59,7 +59,8 @@ def process_comment(client, c: Comment) -> str:
         reply, source, action, note = template.replace("{name}", c.author or "").replace("  ", " "), "rule", "reply", "cocok aturan kata kunci"
     else:
         decision = ai.decide_reply(c.platform, c.author, text, _post_caption(c.platform, c.post_id) if c.post_id else None)
-        reply, source, action, note = decision.reply, "ai", decision.action, decision.reason
+        source = f"ai:{decision.provider}" if decision.provider else "ai"
+        reply, action, note = decision.reply, decision.action, decision.reason
 
     if action == "skip":
         db.update_comment(c.platform, c.comment_id, action="skip", status="skipped", source=source, note=note)

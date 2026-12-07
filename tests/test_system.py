@@ -1,28 +1,15 @@
-"""Tes end-to-end tanpa jaringan: Meta Graph API & Claude di-mock."""
+"""Tes end-to-end tanpa jaringan: Meta Graph API & AI di-mock."""
 import hashlib
 import hmac
 import json
-import os
-import tempfile
 from datetime import datetime, timedelta, timezone
 
-os.environ.update({
-    "DB_PATH": os.path.join(tempfile.mkdtemp(), "test.db"),
-    "DRY_RUN": "false",
-    "ADMIN_USER": "admin", "ADMIN_PASSWORD": "rahasia",
-    "META_APP_SECRET": "appsecret", "META_WEBHOOK_VERIFY_TOKEN": "verifyme",
-    "FB_PAGE_ID": "PAGE1", "FB_PAGE_ACCESS_TOKEN": "fbtok",
-    "IG_USER_ID": "IG1", "IG_ACCESS_TOKEN": "igtok",
-    "THREADS_USER_ID": "TH1", "THREADS_ACCESS_TOKEN": "thtok",
-    "MAX_REPLIES_PER_HOUR": "100",
-})
+import httpx2 as httpx
+import pytest
+from fastapi.testclient import TestClient
 
-import httpx2 as httpx  # noqa: E402
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app import ai, db, meta, replier, scheduler  # noqa: E402
-from app.main import app, parse_webhook  # noqa: E402
+from app import ai, db, meta, replier, scheduler
+from app.main import app, parse_webhook
 
 NOW = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
 OLD = (datetime.now(timezone.utc) - timedelta(days=10)).strftime("%Y-%m-%dT%H:%M:%S+0000")
